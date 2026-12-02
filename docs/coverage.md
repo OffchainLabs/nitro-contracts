@@ -43,7 +43,7 @@ The second command refreshes the HTML report, which `forge coverage` itself does
 
 Coverage settings live in `foundry.toml` under `[profile.test.coverage]`.
 
-Additionally, `yarn coverage` passes `--ignore-errors inconsistent` to `genhtml`. Forge records a single branch for an `if (...) revert` guard with no `else`, so when the revert side is never taken, the LCOV file contains a line that executed with zero branches taken. Recent `lcov` releases treat that as a corrupt file by default. The flag turns it into a warning and does not affect the numbers.
+`yarn coverage` passes `--ignore-errors inconsistent` to `genhtml`. Forge records a single branch for an `if (...) revert` guard with no `else`, so when the revert side is never taken, the LCOV file contains a line that executed with zero branches taken. Recent `lcov` releases treat that as a corrupt file by default. The flag turns it into a warning and does not affect the numbers.
 
 ## 3. Coverage in CI
 
@@ -53,7 +53,7 @@ The `Coverage (Foundry)` job in `.github/workflows/contract-tests.yml` uploads `
 - **An informational `codecov/patch` status** that shows patch coverage but always passes.
 - **No `codecov/project` status.** The repository-wide number is not used to judge a PR, because deleting well-tested code or adding code that is intentionally left untested lowers it for good reasons.
 
-Additionally, keep in mind that the CI job sets no fuzz seed. `forge coverage` already uses a fixed one, so the base and head commits of a PR draw the same fuzz inputs, patch coverage does not drift between pushes, and a local `yarn coverage` reproduces the CI numbers.
+keep in mind that the CI job sets no fuzz seed. `forge coverage` already uses a fixed one, so the base and head commits of a PR draw the same fuzz inputs, patch coverage does not drift between pushes, and a local `yarn coverage` reproduces the CI numbers.
 
 ## 4. Hardhat coverage
 
