@@ -23,7 +23,7 @@
     "prepublishOnly": "hardhat clean && forge clean && hardhat compile && yarn build:forge:yul",
     "coverage": "FOUNDRY_PROFILE=test forge coverage && genhtml lcov.info --branch-coverage --output-dir coverage --ignore-errors inconsistent",
     "coverage:ci": "FOUNDRY_PROFILE=test forge coverage",
-    "coverage:hardhat": "hardhat coverage --testfiles \"test/{contract/*.spec,prover/*}.ts\"",
+    "coverage:hardhat": "DISABLE_GAS_REPORTER=true hardhat coverage --testfiles \"test/{contract/*.spec,prover/*}.ts\"",
     "build:all": "yarn build && yarn build:forge",
     "build": "hardhat compile",
     "build:forge:sol": "forge build --skip *.yul",
