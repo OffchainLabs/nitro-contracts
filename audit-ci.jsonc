@@ -52,6 +52,10 @@
     // bn.js infinite loop; coverage only, over values from this repo's own contracts
     "GHSA-378v-28hj-76wf",
     // uuid bounds check missing in v3/v5/v6 with `buf`; hardhat calls only v4, no buffer
-    "GHSA-w5hq-g745-h8pq"
+    "GHSA-w5hq-g745-h8pq",
+    // ws auto-pong memory DoS; reached only by `hardhat node` and ethers WebSocketProvider, neither used here. Fix needs 8.23, ethers pins 8.18.0
+    "GHSA-37g9-w4hg-h9qr",
+    // minimatch escape() fails open on ! and #; hardhat's mocha and glob never call escape(). Fix needs 11, mocha pins ^9
+    "GHSA-c859-jr93-m5j4"
   ]
 }
