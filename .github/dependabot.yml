@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Security updates only, all in one PR
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ['*']
+    # Compiled into the contracts
+    ignore:
+      - dependency-name: '@openzeppelin/contracts'
+      - dependency-name: '@openzeppelin/contracts-upgradeable'
+      - dependency-name: '@offchainlabs/upgrade-executor'
+      - dependency-name: 'solady'
+
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
