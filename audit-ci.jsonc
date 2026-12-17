@@ -56,6 +56,8 @@
     // ws auto-pong memory DoS; reached only by `hardhat node` and ethers WebSocketProvider, neither used here. Fix needs 8.23, ethers pins 8.18.0
     "GHSA-37g9-w4hg-h9qr",
     // minimatch escape() fails open on ! and #; hardhat's mocha and glob never call escape(). Fix needs 11, mocha pins ^9
-    "GHSA-c859-jr93-m5j4"
+    "GHSA-c859-jr93-m5j4",
+    // glob ignore root-brace bypass; patch-package's glob 7 (via rimraf) lacks the code and gets no ignore, glob 10 only via mocha
+    "GHSA-c6wh-w8c3-cv3g"
   ]
 }
