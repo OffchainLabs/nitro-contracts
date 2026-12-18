@@ -32,7 +32,10 @@ Additional Use Grant: You may use the Licensed Work in a production environment 
 
 
 
-Change Date:          Each commit is a separate version of the Licensed Work. The Change Date for each version is four years after the date recorded in each commit. A release has the Change Date of the latest commit therein.
+Change Date:          Each commit is a separate version of the Licensed Work. The
+                      Change Date for each version is four years after the committer
+                      date recorded in that commit. A release has the Change Date of
+                      the latest commit therein.
 
 Change License:       Apache License Version 2.0
 
