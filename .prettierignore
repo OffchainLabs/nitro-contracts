@@ -2,6 +2,7 @@ build/**
 cache/**
 dist/**
 coverage/**
+coverage.json
 deployments/**
 src/lib/abi/**
 .nyc_output

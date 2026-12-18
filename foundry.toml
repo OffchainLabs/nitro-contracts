@@ -33,8 +33,14 @@ skip = ['test/*']
 [profile.test]
 optimizer = false
 additional_compiler_profiles = []
+gas_limit = "10000000000"
 compilation_restrictions = []
 skip = []
+
+[profile.test.coverage]
+report = ["summary", "lcov"]
+exclude_tests = true
+skip_files = ["src/mocks/**", "src/test-helpers/**"]
 
 [profile.yul]
 src = 'yul'
@@ -60,7 +66,8 @@ hex_underscore = "remove"
 single_line_statement_blocks = "preserve"
 override_spacing = false
 wrap_comments = false
-ignore = []
+# Precompile interfaces are maintained in their own repository.
+ignore = ['src/precompiles/**']
 contract_new_lines = false
 sort_imports = false
 
