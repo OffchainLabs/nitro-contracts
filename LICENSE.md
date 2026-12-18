@@ -10,7 +10,7 @@ Parameters
 Licensor:             Offchain Labs
 
 Licensed Work:        Arbitrum Nitro Contracts
-                      The Licensed Work is (c) 2021-2024 Offchain Labs
+                      The Licensed Work is (c) 2021-2026 Offchain Labs
 
 Additional Use Grant: You may use the Licensed Work in a production environment solely
                       to provide a point of interface to permit end users or applications
@@ -32,7 +32,10 @@ Additional Use Grant: You may use the Licensed Work in a production environment 
 
 
 
-Change Date:          Dec 31, 2030
+Change Date:          Each commit is a separate version of the Licensed Work. The
+                      Change Date for each version is four years after the committer
+                      date recorded in that commit. A release has the Change Date of
+                      the latest commit therein.
 
 Change License:       Apache License Version 2.0
 
