@@ -153,8 +153,16 @@ library Instructions {
     uint16 internal constant POP_COTHREAD = 0x8031;
     uint16 internal constant SWITCH_COTHREAD = 0x8032;
 
+    uint16 internal constant GET_PARENT_CHAIN_INPUT = 0x8033;
+
     uint256 internal constant INBOX_INDEX_SEQUENCER = 0;
     uint256 internal constant INBOX_INDEX_DELAYED = 1;
+
+    uint256 internal constant PARENT_CHAIN_INPUT_INDEX_TARGET_BLOCK_HASH = 0;
+
+    // Sentinel value indicating the absence of a parent chain input, due to using an unknown index
+    // Must match the prover's ParentChainInput::ABSENT
+    bytes32 internal constant PARENT_CHAIN_INPUT_ABSENT = bytes32(type(uint256).max);
 
     function hash(
         Instruction[] memory code

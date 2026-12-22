@@ -179,6 +179,7 @@ contract OneStepProofEntry is IOneStepProofEntry {
                 || (opcode >= Instructions.VALIDATE_CERTIFICATE
                     && opcode <= Instructions.UNLINK_MODULE)
                 || (opcode >= Instructions.NEW_COTHREAD && opcode <= Instructions.SWITCH_COTHREAD)
+                || opcode == Instructions.GET_PARENT_CHAIN_INPUT
         ) {
             prover = proverHostIo;
         } else {

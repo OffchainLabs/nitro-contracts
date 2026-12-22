@@ -45,15 +45,29 @@ library RollupLib {
         uint256 requiredStake,
         address challengeManager,
         uint64 confirmPeriodBlocks,
-        uint64 nextInboxPosition
+        uint64 nextInboxPosition,
+        bytes32 targetParentChainBlockHash
     ) internal pure returns (bytes32) {
+        // Assertions created before targetParentChainBlockHash existed stored a config hash without it
+        if (targetParentChainBlockHash == bytes32(0)) {
+            return keccak256(
+                abi.encodePacked(
+                    wasmModuleRoot,
+                    requiredStake,
+                    challengeManager,
+                    confirmPeriodBlocks,
+                    nextInboxPosition
+                )
+            );
+        }
         return keccak256(
             abi.encodePacked(
                 wasmModuleRoot,
                 requiredStake,
                 challengeManager,
                 confirmPeriodBlocks,
-                nextInboxPosition
+                nextInboxPosition,
+                targetParentChainBlockHash
             )
         );
     }
@@ -69,7 +83,8 @@ library RollupLib {
                     configData.requiredStake,
                     configData.challengeManager,
                     configData.confirmPeriodBlocks,
-                    configData.nextInboxPosition
+                    configData.nextInboxPosition,
+                    configData.targetParentChainBlockHash
                 ),
             "CONFIG_HASH_MISMATCH"
         );

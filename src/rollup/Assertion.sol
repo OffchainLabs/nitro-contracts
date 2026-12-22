@@ -58,6 +58,18 @@ struct ConfigData {
     address challengeManager;
     uint64 confirmPeriodBlocks;
     uint64 nextInboxPosition;
+    // Parent chain block hash that the machine can read while executing the next assertion
+    // Zero for assertions created before this field existed, whose config hash does not include it
+    bytes32 targetParentChainBlockHash;
+}
+
+// ConfigData as it was before targetParentChainBlockHash was added
+struct LegacyConfigData {
+    bytes32 wasmModuleRoot;
+    uint256 requiredStake;
+    address challengeManager;
+    uint64 confirmPeriodBlocks;
+    uint64 nextInboxPosition;
 }
 
 /**

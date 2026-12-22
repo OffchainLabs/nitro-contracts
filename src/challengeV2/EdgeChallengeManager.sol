@@ -411,7 +411,8 @@ contract EdgeChallengeManager is IEdgeChallengeManager, Initializable {
         ExecutionContext memory execCtx = ExecutionContext({
             maxInboxMessagesRead: prevConfig.nextInboxPosition,
             bridge: assertionChain.bridge(),
-            initialWasmModuleRoot: prevConfig.wasmModuleRoot
+            initialWasmModuleRoot: prevConfig.wasmModuleRoot,
+            targetParentChainBlockHash: prevConfig.targetParentChainBlockHash
         });
 
         store.confirmEdgeByOneStepProof(

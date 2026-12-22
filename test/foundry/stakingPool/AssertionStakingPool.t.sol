@@ -41,6 +41,7 @@ contract AssertionPoolTest is Test {
 
     bytes32 constant FIRST_ASSERTION_BLOCKHASH = keccak256("FIRST_ASSERTION_BLOCKHASH");
     bytes32 constant FIRST_ASSERTION_SENDROOT = keccak256("FIRST_ASSERTION_SENDROOT");
+    bytes32 constant GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH = keccak256("genesis");
 
     IERC20 token;
     RollupUserLogic userRollup;
@@ -250,7 +251,8 @@ contract AssertionPoolTest is Test {
                     requiredStake: BASE_STAKE,
                     challengeManager: address(challengeManager),
                     confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                    nextInboxPosition: afterState.globalState.u64Vals[0]
+                    nextInboxPosition: afterState.globalState.u64Vals[0],
+                    targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                 })
             }),
             beforeState: beforeState,
@@ -365,7 +367,8 @@ contract AssertionPoolTest is Test {
                 requiredStake: BASE_STAKE,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                nextInboxPosition: firstState.globalState.u64Vals[0]
+                nextInboxPosition: firstState.globalState.u64Vals[0],
+                targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
             }),
             inboxAccs
         );

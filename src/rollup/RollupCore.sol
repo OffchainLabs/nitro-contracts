@@ -552,6 +552,8 @@ abstract contract RollupCore is IRollupCore, PausableUpgradeable {
             "ASSERTION_SEEN"
         );
 
+        bytes32 targetParentChainBlockHash = getTargetParentChainBlockHash();
+
         // state updates
         AssertionNode memory newAssertion = AssertionNodeLib.createAssertion(
             prevAssertion.firstChildBlock == 0, // assumes block 0 is impossible
@@ -560,7 +562,8 @@ abstract contract RollupCore is IRollupCore, PausableUpgradeable {
                 requiredStake: baseStake,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: confirmPeriodBlocks,
-                nextInboxPosition: uint64(nextInboxPosition)
+                nextInboxPosition: uint64(nextInboxPosition),
+                targetParentChainBlockHash: targetParentChainBlockHash
             })
         );
 
@@ -575,6 +578,7 @@ abstract contract RollupCore is IRollupCore, PausableUpgradeable {
             assertion,
             sequencerBatchAcc,
             nextInboxPosition,
+            targetParentChainBlockHash,
             wasmModuleRoot,
             baseStake,
             address(challengeManager),
@@ -634,6 +638,26 @@ abstract contract RollupCore is IRollupCore, PausableUpgradeable {
         RollupLib.validateConfigHash(configData, getAssertionStorage(assertionHash).configHash);
     }
 
+    /// @dev Called by challenge managers deployed before targetParentChainBlockHash was added to ConfigData.
+    ///      They keep resolving the challenges between children of assertions created before then
+    function validateConfig(
+        bytes32 assertionHash,
+        LegacyConfigData calldata configData
+    ) external view {
+        require(
+            getAssertionStorage(assertionHash).configHash
+                == RollupLib.configHash(
+                    configData.wasmModuleRoot,
+                    configData.requiredStake,
+                    configData.challengeManager,
+                    configData.confirmPeriodBlocks,
+                    configData.nextInboxPosition,
+                    bytes32(0)
+                ),
+            "CONFIG_HASH_MISMATCH"
+        );
+    }
+
     function isFirstChild(
         bytes32 assertionHash
     ) external view returns (bool) {
@@ -671,5 +695,18 @@ abstract contract RollupCore is IRollupCore, PausableUpgradeable {
         bool isLatestConfirmed = lastestAssertion == latestConfirmed();
         bool haveChild = getAssertionStorage(lastestAssertion).firstChildBlock > 0;
         require(isLatestConfirmed || haveChild, "STAKE_ACTIVE");
+    }
+
+    /**
+     * @dev The parent chain block hash that the machine can read while executing the children of the
+     *      new assertion. On an Arbitrum host chain blockhash() returns a pseudo-random value rather
+     *      than the host chain's block hash, so the hash is taken from ArbSys instead.
+     */
+    function getTargetParentChainBlockHash() internal view returns (bytes32) {
+        if (_hostChainIsArbitrum) {
+            ArbSys arbSys = ArbSys(address(100));
+            return arbSys.arbBlockHash(arbSys.arbBlockNumber() - 1);
+        }
+        return blockhash(block.number - 1);
     }
 }

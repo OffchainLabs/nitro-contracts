@@ -15,6 +15,7 @@ struct ExecutionContext {
     uint256 maxInboxMessagesRead;
     IBridge bridge;
     bytes32 initialWasmModuleRoot;
+    bytes32 targetParentChainBlockHash;
 }
 
 abstract contract IOneStepProver {

@@ -49,6 +49,7 @@ contract RollupTest is Test {
     uint256 constant MAX_DATA_SIZE = 117964;
     uint64 constant CHALLENGE_GRACE_PERIOD_BLOCKS = 10;
 
+    bytes32 constant GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH = keccak256("genesis");
     bytes32 constant FIRST_ASSERTION_BLOCKHASH = keccak256("FIRST_ASSERTION_BLOCKHASH");
     bytes32 constant FIRST_ASSERTION_SENDROOT = keccak256("FIRST_ASSERTION_SENDROOT");
 
@@ -85,6 +86,19 @@ contract RollupTest is Test {
         address bridge,
         address upgradeExecutor,
         address validatorWalletCreator
+    );
+
+    event AssertionCreated(
+        bytes32 indexed assertionHash,
+        bytes32 indexed parentAssertionHash,
+        AssertionInputs assertion,
+        bytes32 afterInboxBatchAcc,
+        uint256 inboxMaxCount,
+        bytes32 targetParentChainBlockHash,
+        bytes32 wasmModuleRoot,
+        uint256 requiredStake,
+        address challengeManager,
+        uint64 confirmPeriodBlocks
     );
 
     IReader4844 dummyReader4844 = IReader4844(address(137));
@@ -277,6 +291,32 @@ contract RollupTest is Test {
         vm.roll(block.number + 75);
     }
 
+    function _targetParentChainBlockHash(
+        bytes32 assertionHash
+    ) internal view returns (bytes32) {
+        return blockhash(userRollup.getAssertion(assertionHash).createdAtBlock - 1);
+    }
+
+    // Rewrites an assertion's config hash to what was stored before targetParentChainBlockHash existed
+    function _setLegacyConfigHash(
+        bytes32 assertionHash,
+        uint64 nextInboxPosition
+    ) internal {
+        bytes32 legacyConfigHash = keccak256(
+            abi.encodePacked(
+                WASM_MODULE_ROOT,
+                BASE_STAKE,
+                address(challengeManager),
+                CONFIRM_PERIOD_BLOCKS,
+                nextInboxPosition
+            )
+        );
+        // configHash is the second slot of the AssertionNode, in the _assertions mapping at slot 117
+        bytes32 slot = bytes32(uint256(keccak256(abi.encode(assertionHash, uint256(117)))) + 1);
+        vm.store(address(userRollup), slot, legacyConfigHash);
+        assertEq(userRollup.getAssertion(assertionHash).configHash, legacyConfigHash);
+    }
+
     function _createNewBatch() internal returns (uint256) {
         uint256 count = userRollup.bridge().sequencerMessageCount();
         vm.startPrank(sequencer);
@@ -323,7 +363,8 @@ contract RollupTest is Test {
                 requiredStake: BASE_STAKE,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                nextInboxPosition: firstState.globalState.u64Vals[0]
+                nextInboxPosition: firstState.globalState.u64Vals[0],
+                targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
             }),
             inboxAccs
         );
@@ -384,7 +425,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState,
@@ -439,7 +481,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState,
@@ -517,7 +560,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState,
@@ -566,7 +610,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState,
@@ -601,7 +646,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState,
@@ -624,7 +670,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState,
@@ -664,7 +711,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState,
@@ -687,6 +735,7 @@ contract RollupTest is Test {
         // set the wrong before state
         afterState.globalState.bytes32Vals[0] = FIRST_ASSERTION_SENDROOT;
 
+        bytes32 targetParentChainBlockHash = _targetParentChainBlockHash(expectedAssertionHash);
         vm.roll(block.number + 75);
         vm.prank(validator1);
         vm.expectRevert("ASSERTION_NOT_EXIST");
@@ -700,7 +749,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState2.globalState.u64Vals[0]
+                        nextInboxPosition: afterState2.globalState.u64Vals[0],
+                        targetParentChainBlockHash: targetParentChainBlockHash
                     })
                 }),
                 beforeState: afterState,
@@ -765,7 +815,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState,
@@ -812,7 +863,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState2.globalState.u64Vals[0]
+                        nextInboxPosition: afterState2.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 afterState: afterState2
@@ -868,7 +920,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState3.globalState.u64Vals[0]
+                        nextInboxPosition: afterState3.globalState.u64Vals[0],
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 afterState: afterState3
@@ -894,7 +947,8 @@ contract RollupTest is Test {
                 requiredStake: BASE_STAKE,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                nextInboxPosition: firstState.globalState.u64Vals[0]
+                nextInboxPosition: firstState.globalState.u64Vals[0],
+                targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
             }),
             inboxAccs
         );
@@ -919,7 +973,8 @@ contract RollupTest is Test {
                 requiredStake: BASE_STAKE,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                nextInboxPosition: firstState.globalState.u64Vals[0]
+                nextInboxPosition: firstState.globalState.u64Vals[0],
+                targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
             }),
             inboxAccs
         );
@@ -980,7 +1035,8 @@ contract RollupTest is Test {
                 requiredStake: BASE_STAKE,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                nextInboxPosition: firstState.globalState.u64Vals[0]
+                nextInboxPosition: firstState.globalState.u64Vals[0],
+                targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
             }),
             inboxAccs
         );
@@ -1118,7 +1174,8 @@ contract RollupTest is Test {
                 requiredStake: BASE_STAKE,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                nextInboxPosition: firstState.globalState.u64Vals[0]
+                nextInboxPosition: firstState.globalState.u64Vals[0],
+                targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
             }),
             inboxAcc
         );
@@ -1151,7 +1208,8 @@ contract RollupTest is Test {
                 requiredStake: BASE_STAKE,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                nextInboxPosition: firstState.globalState.u64Vals[0]
+                nextInboxPosition: firstState.globalState.u64Vals[0],
+                targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
             }),
             inboxAcc
         );
@@ -1278,6 +1336,7 @@ contract RollupTest is Test {
             parentAssertionHash: prevHash, afterState: afterState, inboxAcc: inboxAcc
         });
         bytes32 prevInboxAcc = userRollup.bridge().sequencerInboxAccs(0);
+        bytes32 targetParentChainBlockHash = _targetParentChainBlockHash(prevHash);
         vm.roll(block.number + 75);
         vm.prank(validator1);
         userRollup.stakeOnNewAssertion({
@@ -1290,7 +1349,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: targetParentChainBlockHash
                     })
                 }),
                 beforeState: beforeState,
@@ -1299,6 +1359,108 @@ contract RollupTest is Test {
             expectedAssertionHash: expectedAssertionHash2
         });
         return (prevHash, expectedAssertionHash2, afterState, inboxAcc);
+    }
+
+    function testAssertionCommitsToTargetParentChainBlockHash() public {
+        vm.recordLogs();
+        (bytes32 assertionHash,, uint64 inboxcount) = testSuccessCreateAssertion();
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+
+        bytes32 expectedTargetParentChainBlockHash = blockhash(block.number - 1);
+        assertTrue(expectedTargetParentChainBlockHash != bytes32(0));
+
+        bytes32 emittedTargetParentChainBlockHash;
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].topics[0] != AssertionCreated.selector) continue;
+            (,,, emittedTargetParentChainBlockHash,,,,) = abi.decode(
+                logs[i].data,
+                (AssertionInputs, bytes32, uint256, bytes32, bytes32, uint256, address, uint64)
+            );
+        }
+        assertEq(emittedTargetParentChainBlockHash, expectedTargetParentChainBlockHash);
+
+        ConfigData memory configData = ConfigData({
+            wasmModuleRoot: WASM_MODULE_ROOT,
+            requiredStake: BASE_STAKE,
+            challengeManager: address(challengeManager),
+            confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
+            nextInboxPosition: inboxcount,
+            targetParentChainBlockHash: expectedTargetParentChainBlockHash
+        });
+        userRollup.validateConfig(assertionHash, configData);
+
+        configData.targetParentChainBlockHash = GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH;
+        vm.expectRevert("CONFIG_HASH_MISMATCH");
+        userRollup.validateConfig(assertionHash, configData);
+    }
+
+    function testSuccessCreateChildOfLegacyAssertion() public {
+        (bytes32 prevHash, AssertionState memory beforeState, uint64 prevInboxCount) =
+            testSuccessCreateAssertion();
+        bytes32 targetParentChainBlockHash = _targetParentChainBlockHash(prevHash);
+        _setLegacyConfigHash(prevHash, prevInboxCount);
+
+        AssertionState memory afterState;
+        afterState.machineStatus = MachineStatus.FINISHED;
+        afterState.globalState.u64Vals[0] = prevInboxCount;
+        AssertionInputs memory assertion = AssertionInputs({
+            beforeStateData: BeforeStateData({
+                sequencerBatchAcc: userRollup.bridge().sequencerInboxAccs(0),
+                prevPrevAssertionHash: genesisHash,
+                configData: ConfigData({
+                    wasmModuleRoot: WASM_MODULE_ROOT,
+                    requiredStake: BASE_STAKE,
+                    challengeManager: address(challengeManager),
+                    confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
+                    nextInboxPosition: prevInboxCount,
+                    targetParentChainBlockHash: targetParentChainBlockHash
+                })
+            }),
+            beforeState: beforeState,
+            afterState: afterState
+        });
+        vm.roll(block.number + 75);
+
+        vm.prank(validator1);
+        vm.expectRevert("CONFIG_HASH_MISMATCH");
+        userRollup.stakeOnNewAssertion(assertion, bytes32(0));
+
+        ConfigData memory configData = assertion.beforeStateData.configData;
+        configData.targetParentChainBlockHash = bytes32(0);
+        bytes32 childHash = RollupLib.assertionHash({
+            parentAssertionHash: prevHash,
+            afterState: afterState,
+            inboxAcc: userRollup.bridge().sequencerInboxAccs(1)
+        });
+        vm.prank(validator1);
+        userRollup.stakeOnNewAssertion(assertion, childHash);
+
+        // The child consumed the whole inbox, so its own child has to consume one more message
+        configData.nextInboxPosition = prevInboxCount + 1;
+        configData.targetParentChainBlockHash = blockhash(block.number - 1);
+        assertTrue(configData.targetParentChainBlockHash != bytes32(0));
+        userRollup.validateConfig(childHash, configData);
+    }
+
+    function testLegacyValidateConfig() public {
+        (bytes32 assertionHash,, uint64 inboxCount) = testSuccessCreateAssertion();
+        LegacyConfigData memory legacyConfigData = LegacyConfigData({
+            wasmModuleRoot: WASM_MODULE_ROOT,
+            requiredStake: BASE_STAKE,
+            challengeManager: address(challengeManager),
+            confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
+            nextInboxPosition: inboxCount
+        });
+
+        vm.expectRevert("CONFIG_HASH_MISMATCH");
+        userRollup.validateConfig(assertionHash, legacyConfigData);
+
+        _setLegacyConfigHash(assertionHash, inboxCount);
+        userRollup.validateConfig(assertionHash, legacyConfigData);
+
+        legacyConfigData.nextInboxPosition = inboxCount + 1;
+        vm.expectRevert("CONFIG_HASH_MISMATCH");
+        userRollup.validateConfig(assertionHash, legacyConfigData);
     }
 
     function testRevertCreateChildReducedStake() public {
@@ -1317,6 +1479,7 @@ contract RollupTest is Test {
             inboxAcc: userRollup.bridge().sequencerInboxAccs(1) // 1 because we moved the position within message
         });
         bytes32 prevInboxAcc = userRollup.bridge().sequencerInboxAccs(0);
+        bytes32 targetParentChainBlockHash = _targetParentChainBlockHash(prevHash);
         vm.roll(block.number + 75);
         vm.prank(validator1);
         vm.expectRevert("INSUFFICIENT_STAKE");
@@ -1330,7 +1493,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: afterState.globalState.u64Vals[0]
+                        nextInboxPosition: afterState.globalState.u64Vals[0],
+                        targetParentChainBlockHash: targetParentChainBlockHash
                     })
                 }),
                 beforeState: beforeState,
@@ -1407,7 +1571,8 @@ contract RollupTest is Test {
                     requiredStake: BASE_STAKE,
                     challengeManager: address(challengeManager),
                     confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                    nextInboxPosition: afterState.globalState.u64Vals[0]
+                    nextInboxPosition: afterState.globalState.u64Vals[0],
+                    targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                 })
             }),
             beforeState: beforeState,
@@ -1620,6 +1785,52 @@ contract RollupTest is Test {
         );
     }
 
+    function testConfigHash() public {
+        bytes32 targetParentChainBlockHash = rand.hash();
+        uint64 nextInboxPosition = uint64(uint256(rand.hash()));
+        assertEq(
+            RollupLib.configHash(
+                WASM_MODULE_ROOT,
+                BASE_STAKE,
+                address(challengeManager),
+                CONFIRM_PERIOD_BLOCKS,
+                nextInboxPosition,
+                targetParentChainBlockHash
+            ),
+            keccak256(
+                abi.encodePacked(
+                    WASM_MODULE_ROOT,
+                    BASE_STAKE,
+                    address(challengeManager),
+                    CONFIRM_PERIOD_BLOCKS,
+                    nextInboxPosition,
+                    targetParentChainBlockHash
+                )
+            ),
+            "Unexpected hash"
+        );
+        assertEq(
+            RollupLib.configHash(
+                WASM_MODULE_ROOT,
+                BASE_STAKE,
+                address(challengeManager),
+                CONFIRM_PERIOD_BLOCKS,
+                nextInboxPosition,
+                bytes32(0)
+            ),
+            keccak256(
+                abi.encodePacked(
+                    WASM_MODULE_ROOT,
+                    BASE_STAKE,
+                    address(challengeManager),
+                    CONFIRM_PERIOD_BLOCKS,
+                    nextInboxPosition
+                )
+            ),
+            "Unexpected legacy hash"
+        );
+    }
+
     function testIncreaseBaseStake() public {
         assertEq(adminRollup.baseStake(), BASE_STAKE, "Invalid before base stake");
 
@@ -1643,35 +1854,42 @@ contract RollupTest is Test {
         assertEq(adminRollup.baseStake(), BASE_STAKE, "Invalid before base stake");
 
         vm.expectRevert();
-        adminRollup.decreaseBaseStake(BASE_STAKE - 1, 0);
+        adminRollup.decreaseBaseStake(BASE_STAKE - 1, 0, bytes32(0));
 
         vm.expectRevert("BASE_STAKE_NOT_DECREASED");
         vm.prank(upgradeExecutorAddr);
-        adminRollup.decreaseBaseStake(BASE_STAKE + 1, 0);
+        adminRollup.decreaseBaseStake(BASE_STAKE + 1, 0, bytes32(0));
 
         vm.expectRevert("BASE_STAKE_NOT_DECREASED");
         vm.prank(upgradeExecutorAddr);
-        adminRollup.decreaseBaseStake(BASE_STAKE, 0);
+        adminRollup.decreaseBaseStake(BASE_STAKE, 0, bytes32(0));
 
         vm.startPrank(upgradeExecutorAddr);
         adminRollup.setValidatorWhitelistDisabled(true);
         vm.expectRevert("DECREASE_ONLY_FOR_PERMISSIONED_CHAINS");
-        adminRollup.decreaseBaseStake(BASE_STAKE - 1, 0);
+        adminRollup.decreaseBaseStake(BASE_STAKE - 1, 0, bytes32(0));
         adminRollup.setValidatorWhitelistDisabled(false);
         vm.stopPrank();
 
         vm.expectRevert("PENDING_ASSERTION_NOT_UPDATED");
         vm.prank(upgradeExecutorAddr);
-        adminRollup.decreaseBaseStake(BASE_STAKE - 1, 0);
+        adminRollup.decreaseBaseStake(BASE_STAKE - 1, 0, bytes32(0));
 
         (bytes32 assertionHash1,,) = testSuccessCreateAssertion();
         vm.prank(upgradeExecutorAddr);
         vm.expectRevert("EXPIRED_CONFIG_HASH");
-        adminRollup.decreaseBaseStake(BASE_STAKE - 1, 0);
+        adminRollup.decreaseBaseStake(BASE_STAKE - 1, 0, bytes32(0));
 
         uint64 nextInboxPosition = uint64(userRollup.bridge().sequencerMessageCount());
         vm.prank(upgradeExecutorAddr);
-        adminRollup.decreaseBaseStake(BASE_STAKE - 1, nextInboxPosition);
+        vm.expectRevert("EXPIRED_CONFIG_HASH");
+        adminRollup.decreaseBaseStake(BASE_STAKE - 1, nextInboxPosition, bytes32(0));
+
+        vm.startPrank(upgradeExecutorAddr);
+        adminRollup.decreaseBaseStake(
+            BASE_STAKE - 1, nextInboxPosition, _targetParentChainBlockHash(assertionHash1)
+        );
+        vm.stopPrank();
 
         uint64 inboxcount = uint64(_createNewBatch());
         AssertionState memory beforeState;
@@ -1704,6 +1922,7 @@ contract RollupTest is Test {
         });
 
         bytes32 beforeInboxAcc = userRollup.bridge().sequencerInboxAccs(0);
+        bytes32 targetParentChainBlockHash = _targetParentChainBlockHash(assertionHash1);
         vm.roll(block.number + userRollup.minimumAssertionPeriod());
 
         // test that we can create a new assertion after stake reduction
@@ -1719,7 +1938,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE - 1,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: 2
+                        nextInboxPosition: 2,
+                        targetParentChainBlockHash: targetParentChainBlockHash
                     })
                 }),
                 beforeState: beforeState,
@@ -1763,7 +1983,8 @@ contract RollupTest is Test {
                         requiredStake: BASE_STAKE,
                         challengeManager: address(challengeManager),
                         confirmPeriodBlocks: CONFIRM_PERIOD_BLOCKS,
-                        nextInboxPosition: 1
+                        nextInboxPosition: 1,
+                        targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
                     })
                 }),
                 beforeState: beforeState3,
@@ -1781,8 +2002,9 @@ contract RollupTest is Test {
 
         uint64 nextInboxPosition = uint64(userRollup.bridge().sequencerMessageCount());
         userRollup.getAssertion(data.assertionHash);
+        bytes32 targetParentChainBlockHash = _targetParentChainBlockHash(data.assertionHash);
         vm.expectRevert("TOO_MANY_PENDING_STAKERS");
         vm.prank(upgradeExecutorAddr);
-        adminRollup.decreaseBaseStake(BASE_STAKE - 1, nextInboxPosition);
+        adminRollup.decreaseBaseStake(BASE_STAKE - 1, nextInboxPosition, targetParentChainBlockHash);
     }
 }

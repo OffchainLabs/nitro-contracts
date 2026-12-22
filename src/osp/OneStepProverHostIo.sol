@@ -711,6 +711,41 @@ contract OneStepProverHostIo is IOneStepProver {
         mach.switchCoThreadStacks();
     }
 
+    function executeGetParentChainInput(
+        ExecutionContext calldata execCtx,
+        Machine memory mach,
+        Module memory mod,
+        Instruction calldata inst,
+        bytes calldata proof
+    ) internal pure {
+        uint256 ptr = mach.valueStack.pop().assumeI32();
+
+        // Validate the leaf
+        if (!mod.moduleMemory.isValidLeaf(ptr)) {
+            mach.status = MachineStatus.ERRORED;
+            return;
+        }
+
+        uint256 leafIdx = ptr / LEAF_SIZE;
+        MerkleProof memory merkleProof;
+        (,, merkleProof) = mod.moduleMemory.proveLeaf(leafIdx, proof, 0);
+
+        // Update merkle root
+        if (inst.argumentData == Instructions.PARENT_CHAIN_INPUT_INDEX_TARGET_BLOCK_HASH) {
+            mod.moduleMemory.merkleRoot =
+                merkleProof.computeRootFromMemory(leafIdx, execCtx.targetParentChainBlockHash);
+        } else {
+            // Instead of erroring if the index is unknown, we serve the all-0xff ABSENT leaf the prover serves
+            // This allows for potential future indices to be added without breaking the replay binary that runs
+            // against an OSP set of contracts that doesn't know them yet (the binary would identify the absence
+            // of the input and handle it accordingly).
+            // Additionally, the index is an instruction immediate fixed when the replay binary is compiled, so
+            // it can never be a bad runtime argument.
+            mod.moduleMemory.merkleRoot =
+                merkleProof.computeRootFromMemory(leafIdx, Instructions.PARENT_CHAIN_INPUT_ABSENT);
+        }
+    }
+
     function executeOneStep(
         ExecutionContext calldata execCtx,
         Machine calldata startMach,
@@ -750,6 +785,8 @@ contract OneStepProverHostIo is IOneStepProver {
             impl = executePopCoThread;
         } else if (opcode == Instructions.SWITCH_COTHREAD) {
             impl = executeSwitchCoThread;
+        } else if (opcode == Instructions.GET_PARENT_CHAIN_INPUT) {
+            impl = executeGetParentChainInput;
         } else {
             revert("INVALID_MEMORY_OPCODE");
         }

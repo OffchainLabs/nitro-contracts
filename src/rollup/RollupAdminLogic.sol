@@ -15,6 +15,9 @@ contract RollupAdminLogic is RollupCore, IRollupAdmin, DoubleLogicUUPSUpgradeabl
     using AssertionStateLib for AssertionState;
     using EnumerableSetUpgradeable for EnumerableSetUpgradeable.AddressSet;
 
+    bytes32 private constant GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH =
+        keccak256("genesis");
+
     function initialize(
         Config calldata config,
         ContractDependencies calldata connectedContracts
@@ -85,7 +88,8 @@ contract RollupAdminLogic is RollupCore, IRollupAdmin, DoubleLogicUUPSUpgradeabl
                 requiredStake: baseStake,
                 challengeManager: address(challengeManager),
                 confirmPeriodBlocks: confirmPeriodBlocks,
-                nextInboxPosition: uint64(currentInboxCount)
+                nextInboxPosition: uint64(currentInboxCount),
+                targetParentChainBlockHash: GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH
             })
         );
         initializeCore(initialAssertion, genesisHash);
@@ -98,6 +102,7 @@ contract RollupAdminLogic is RollupCore, IRollupAdmin, DoubleLogicUUPSUpgradeabl
             assertionInputs,
             inboxAcc,
             currentInboxCount,
+            GENESIS_ASSERTION_TARGET_PARENT_CHAIN_BLOCK_HASH,
             wasmModuleRoot,
             baseStake,
             address(challengeManager),
@@ -270,7 +275,8 @@ contract RollupAdminLogic is RollupCore, IRollupAdmin, DoubleLogicUUPSUpgradeabl
      */
     function decreaseBaseStake(
         uint256 newBaseStake,
-        uint64 latestNextInboxPosition
+        uint64 latestNextInboxPosition,
+        bytes32 latestTargetParentChainBlockHash
     ) external override {
         require(newBaseStake < baseStake, "BASE_STAKE_NOT_DECREASED");
 
@@ -295,7 +301,8 @@ contract RollupAdminLogic is RollupCore, IRollupAdmin, DoubleLogicUUPSUpgradeabl
             requiredStake: baseStake,
             challengeManager: address(challengeManager),
             confirmPeriodBlocks: confirmPeriodBlocks,
-            nextInboxPosition: uint64(latestNextInboxPosition)
+            nextInboxPosition: uint64(latestNextInboxPosition),
+            targetParentChainBlockHash: latestTargetParentChainBlockHash
         });
 
         uint256 pendingCount = 0;
@@ -316,7 +323,8 @@ contract RollupAdminLogic is RollupCore, IRollupAdmin, DoubleLogicUUPSUpgradeabl
                     requiredStake: newBaseStake,
                     challengeManager: address(challengeManager),
                     confirmPeriodBlocks: confirmPeriodBlocks,
-                    nextInboxPosition: uint64(latestNextInboxPosition)
+                    nextInboxPosition: uint64(latestNextInboxPosition),
+                    targetParentChainBlockHash: latestTargetParentChainBlockHash
                 });
 
                 pendingCount++;
